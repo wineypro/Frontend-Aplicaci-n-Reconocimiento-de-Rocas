@@ -1,5 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Image,
+  KeyboardAvoidingView,
+  Platform
+} from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { catalogApi, progressApi, adminApi } from '../../api/services';
 import { useAuth } from '../../context/AuthContext';
@@ -69,7 +77,6 @@ export default function RockDetailScreen({ route, navigation }) {
                 !h.photoUri.includes('via.placeholder.com')))
         );
 
-      // Si la roca tiene una imagen principal en Base64 que no esté ya en la lista, agregarla también
       if (
         typeof data?.imgUrl === 'string' &&
         data.imgUrl.startsWith('data:image/') &&
@@ -125,163 +132,183 @@ export default function RockDetailScreen({ route, navigation }) {
   const imgSource = getRockImageSource(rock);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.heroCard}>
-        <View style={styles.heroTopRow}>
-          <View style={[styles.blockPreviewBox, !imgSource && styles.fusionSymbolBox]}>
-            {imgSource ? (
-              <Image source={imgSource} style={styles.blockPreview} />
-            ) : (
-              <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-                <Feather
-                  name={isLockedByFusion ? 'zap' : 'layers'}
-                  size={34}
-                  color={isLockedByFusion ? COLORS.warning : COLORS.primary}
-                />
-                <Text style={styles.symbolSubText}>
-                  {isLockedByFusion ? 'FUSIÓN' : 'ROCA'}
-                </Text>
-              </View>
-            )}
-          </View>
-          <View style={{ flex: 1, marginLeft: SPACING.md }}>
-            <View
-              style={[
-                styles.tagPill,
-                { backgroundColor: COLORS.warningBg || '#FFF3CD' }
-              ]}
-            >
-              <Text
-                style={[
-                  styles.tagPillText,
-                  { color: isLockedByFusion ? COLORS.warning : COLORS.secondary }
-                ]}
-              >
-                {isLockedByFusion ? 'DESCUBIERTA POR FUSIÓN' : `ESPÉCIMEN #${rock.index}`}
-              </Text>
-            </View>
-            <Text style={styles.title}>{rock.name}</Text>
-            <Text style={styles.scientific}>{rock.scientificName}</Text>
-          </View>
-        </View>
-        <Text style={styles.description}>{rock.description}</Text>
-
-        {/* Galería con todas las fotografías tomadas de este mismo tipo de roca */}
-        {capturedSamples.length > 0 && (
-          <View style={styles.capturedBox}>
-            <Text style={styles.capturedLabel}>
-              Tus capturas de {rock.name} ({capturedSamples.length}):
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
-              {capturedSamples.map((sample, idx) => (
-                <View key={sample.id || idx} style={styles.sampleCard}>
-                  <Image source={{ uri: sample.photoUri }} style={styles.samplePhoto} />
-                  <Text style={styles.sampleCaption}>
-                    Captura #{capturedSamples.length - idx}
-                    {sample.confidence ? ` · ${Math.round(sample.confidence)}%` : ''}
-                  </Text>
-                </View>
-              ))}
-            </ScrollView>
-          </View>
-        )}
-      </View>
-
-      {isLockedByFusion ? (
-        <View style={styles.lockedCard}>
-          <Feather name="lock" size={40} color={COLORS.warning} style={{ marginBottom: SPACING.sm }} />
-          <Text style={styles.lockedTitle}>Información Geológica Bloqueada</Text>
-          <Text style={styles.lockedText}>
-            Esta roca la descubriste por fusión. ¡Encuéntrala y tómale una foto en la sección "Reconocer" para desbloquear toda su información geológica!
-          </Text>
-          <AppButton
-            title="Ir a Escanear por Foto"
-            onPress={() => navigation.navigate('Recognition')}
-            style={{ marginTop: SPACING.md, alignSelf: 'stretch' }}
-          />
-        </View>
-      ) : (
-        <>
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>Propiedades Físicas y Geológicas</Text>
-
-            <DetailRow label="Tipo de roca" value={rock.type?.name || 'No especificado'} />
-            <DetailRow label="Categoría" value={rock.category?.name || 'Rock'} />
-            <DetailRow label="Composición" value={rock.composition || 'Not specified'} />
-            <DetailRow label="Fórmula química" value={rock.formula || rock.chemicalFormula || 'Not applicable (rock)'} />
-            <DetailRow label="Ambiente de formación" value={rock.environment || rock.formationEnvironment || 'Not specified'} />
-            <DetailRow label="Usos comunes" value={rock.commonUses || 'Not specified'} />
-            <DetailRow label="Dureza (Escala de Mohs)" value={`${rock.hardness ?? 'Variable'}`} />
-            <DetailRow label="Color" value={rock.color || 'Variable'} />
-            <DetailRow label="Raya (Streak)" value={rock.streak || 'Not diagnostic'} />
-            <DetailRow label="Textura" value={rock.texture || 'Not specified'} />
-            <DetailRow label="Densidad" value={rock.density ? `${rock.density} g/cm³` : '2.6 - 2.8 g/cm³'} />
-          </View>
-
-          {canEditPedagogicalInfo && (
-            <View style={styles.teacherCard}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-                <Feather name="award" size={18} color={COLORS.secondary} style={{ marginRight: 6 }} />
-                <Text style={styles.teacherTitle}>
-                  Herramienta Docente ({isTeacher ? 'Rol Docente / Maestro' : 'Administrador'})
-                </Text>
-              </View>
-              <Text style={styles.teacherSub}>
-                Como docente puedes enriquecer y corregir la información pedagógica de esta ficha para los estudiantes.
-              </Text>
-
-              {teacherMsg ? <Text style={styles.teacherMsg}>{teacherMsg}</Text> : null}
-
-              {!editingNote ? (
-                <AppButton
-                  title="Editar Ficha Pedagógica"
-                  variant="secondary"
-                  onPress={() => setEditingNote(true)}
-                  style={{ marginTop: SPACING.sm }}
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.heroCard}>
+          <View style={styles.heroTopRow}>
+            <View style={[styles.blockPreviewBox, !imgSource && styles.fusionSymbolBox]}>
+              {imgSource ? (
+                <Image
+                  source={imgSource}
+                  style={styles.blockPreview}
+                  accessibilityLabel={`Imagen principal de ${rock.name}`}
                 />
               ) : (
-                <View style={{ marginTop: SPACING.sm }}>
-                  <FormField
-                    label="Descripción pedagógica"
-                    value={teacherForm.description}
-                    onChangeText={(v) => setTeacherForm({ ...teacherForm, description: v })}
+                <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+                  <Feather
+                    name={isLockedByFusion ? 'zap' : 'layers'}
+                    size={34}
+                    color={isLockedByFusion ? COLORS.warning : COLORS.primary}
                   />
-                  <FormField
-                    label="Composición mineralógica"
-                    value={teacherForm.composition}
-                    onChangeText={(v) => setTeacherForm({ ...teacherForm, composition: v })}
-                  />
-                  <FormField
-                    label="Ambiente de formación"
-                    value={teacherForm.environment}
-                    onChangeText={(v) => setTeacherForm({ ...teacherForm, environment: v })}
-                  />
-                  <FormField
-                    label="Usos comunes e industriales"
-                    value={teacherForm.commonUses}
-                    onChangeText={(v) => setTeacherForm({ ...teacherForm, commonUses: v })}
-                  />
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <AppButton
-                      title="Guardar Ficha"
-                      loading={savingNote}
-                      onPress={handleSaveTeacherEdit}
-                      style={{ flex: 1 }}
-                    />
-                    <AppButton
-                      title="Cancelar"
-                      variant="outline"
-                      onPress={() => setEditingNote(false)}
-                      style={{ flex: 1 }}
-                    />
-                  </View>
+                  <Text style={styles.symbolSubText}>
+                    {isLockedByFusion ? 'FUSIÓN' : 'ROCA'}
+                  </Text>
                 </View>
               )}
             </View>
+            <View style={{ flex: 1, marginLeft: SPACING.md }}>
+              <View
+                style={[
+                  styles.tagPill,
+                  { backgroundColor: COLORS.warningBg || '#FFF3CD' }
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.tagPillText,
+                    { color: isLockedByFusion ? COLORS.warning : COLORS.secondary }
+                  ]}
+                >
+                  {isLockedByFusion ? 'DESCUBIERTA POR FUSIÓN' : `ESPÉCIMEN #${rock.index}`}
+                </Text>
+              </View>
+              <Text style={styles.title}>{rock.name}</Text>
+              <Text style={styles.scientific}>{rock.scientificName}</Text>
+            </View>
+          </View>
+          <Text style={styles.description}>{rock.description}</Text>
+
+          {capturedSamples.length > 0 && (
+            <View style={styles.capturedBox}>
+              <Text style={styles.capturedLabel}>
+                Tus capturas de {rock.name} ({capturedSamples.length}):
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
+                {capturedSamples.map((sample, idx) => (
+                  <View key={sample.id || idx} style={styles.sampleCard}>
+                    <Image
+                      source={{ uri: sample.photoUri }}
+                      style={styles.samplePhoto}
+                      accessibilityLabel={`Captura número ${capturedSamples.length - idx} de ${rock.name}`}
+                    />
+                    <Text style={styles.sampleCaption}>
+                      Captura #{capturedSamples.length - idx}
+                      {sample.confidence ? ` - ${Math.round(sample.confidence)}%` : ''}
+                    </Text>
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
           )}
-        </>
-      )}
-    </ScrollView>
+        </View>
+
+        {isLockedByFusion ? (
+          <View style={styles.lockedCard}>
+            <Feather name="lock" size={40} color={COLORS.warning} style={{ marginBottom: SPACING.sm }} />
+            <Text style={styles.lockedTitle}>Información Geológica Bloqueada</Text>
+            <Text style={styles.lockedText}>
+              Esta roca la descubriste por fusión. Encuéntrala y tómale una foto en la sección "Reconocer" para desbloquear toda su información geológica.
+            </Text>
+            <AppButton
+              title="Ir a Escanear por Foto"
+              onPress={() => navigation.navigate('Recognition')}
+              style={{ marginTop: SPACING.md, alignSelf: 'stretch' }}
+            />
+          </View>
+        ) : (
+          <>
+            <View style={styles.sectionCard}>
+              <Text style={styles.sectionTitle}>Propiedades Físicas y Geológicas</Text>
+
+              <DetailRow label="Tipo de roca" value={rock.type?.name || 'No especificado'} />
+              <DetailRow label="Categoría" value={rock.category?.name || 'Rock'} />
+              <DetailRow label="Composición" value={rock.composition || 'Not specified'} />
+              <DetailRow label="Fórmula química" value={rock.formula || rock.chemicalFormula || 'Not applicable (rock)'} />
+              <DetailRow label="Ambiente de formación" value={rock.environment || rock.formationEnvironment || 'Not specified'} />
+              <DetailRow label="Usos comunes" value={rock.commonUses || 'Not specified'} />
+              <DetailRow label="Dureza (Escala de Mohs)" value={`${rock.hardness ?? 'Variable'}`} />
+              <DetailRow label="Color" value={rock.color || 'Variable'} />
+              <DetailRow label="Raya (Streak)" value={rock.streak || 'Not diagnostic'} />
+              <DetailRow label="Textura" value={rock.texture || 'Not specified'} />
+              <DetailRow label="Densidad" value={rock.density ? `${rock.density} g/cm³` : '2.6 - 2.8 g/cm³'} />
+            </View>
+
+            {canEditPedagogicalInfo && (
+              <View style={styles.teacherCard}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+                  <Feather name="award" size={18} color={COLORS.secondary} style={{ marginRight: 6 }} />
+                  <Text style={styles.teacherTitle}>
+                    Herramienta Docente ({isTeacher ? 'Rol Docente / Maestro' : 'Administrador'})
+                  </Text>
+                </View>
+                <Text style={styles.teacherSub}>
+                  Como docente puedes enriquecer y corregir la información pedagógica de esta ficha para los estudiantes.
+                </Text>
+
+                {teacherMsg ? (
+                  <Text accessibilityRole="alert" style={styles.teacherMsg}>
+                    {teacherMsg}
+                  </Text>
+                ) : null}
+
+                {!editingNote ? (
+                  <AppButton
+                    title="Editar Ficha Pedagógica"
+                    variant="secondary"
+                    onPress={() => setEditingNote(true)}
+                    style={{ marginTop: SPACING.sm }}
+                  />
+                ) : (
+                  <View style={{ marginTop: SPACING.sm }}>
+                    <FormField
+                      label="Descripción pedagógica"
+                      value={teacherForm.description}
+                      onChangeText={(v) => setTeacherForm({ ...teacherForm, description: v })}
+                    />
+                    <FormField
+                      label="Composición mineralógica"
+                      value={teacherForm.composition}
+                      onChangeText={(v) => setTeacherForm({ ...teacherForm, composition: v })}
+                    />
+                    <FormField
+                      label="Ambiente de formación"
+                      value={teacherForm.environment}
+                      onChangeText={(v) => setTeacherForm({ ...teacherForm, environment: v })}
+                    />
+                    <FormField
+                      label="Usos comunes e industriales"
+                      value={teacherForm.commonUses}
+                      onChangeText={(v) => setTeacherForm({ ...teacherForm, commonUses: v })}
+                    />
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <AppButton
+                        title="Guardar Ficha"
+                        loading={savingNote}
+                        onPress={handleSaveTeacherEdit}
+                        style={{ flex: 1 }}
+                      />
+                      <AppButton
+                        title="Cancelar"
+                        variant="outline"
+                        onPress={() => setEditingNote(false)}
+                        style={{ flex: 1 }}
+                      />
+                    </View>
+                  </View>
+                )}
+              </View>
+            )}
+          </>
+        )}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

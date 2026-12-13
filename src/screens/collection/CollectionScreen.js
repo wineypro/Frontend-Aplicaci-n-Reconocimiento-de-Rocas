@@ -20,7 +20,7 @@ import {
   GuestBanner
 } from '../../components/UI';
 import { getRockImageSource } from '../../utils/rockImages';
-import { COLORS, SPACING } from '../../theme/theme';
+import { COLORS, SPACING, MIN_TOUCH_SIZE } from '../../theme/theme';
 
 export default function CollectionScreen({ navigation }) {
   const { isAuthenticated, isGuest, guestInfo } = useAuth();
@@ -43,7 +43,6 @@ export default function CollectionScreen({ navigation }) {
       if (isAuthenticated) {
         const res = await collectionApi.getMyCollection();
         const rawList = res?.items || (Array.isArray(res) ? res : []);
-        // Filtrar cualquier roca que haya sido eliminada por el administrador (entry.rock == null)
         const list = rawList.filter((entry) => entry && entry.rock && entry.rock.name);
         setItems(list);
         setTotalDistinct(list.length);
@@ -150,7 +149,7 @@ export default function CollectionScreen({ navigation }) {
       ) : null}
 
       <View style={styles.summaryHeader}>
-        <View style={{ flex: 1, paddingRight: 10 }}>
+        <View style={styles.summaryInfo}>
           <View style={styles.titleRow}>
             <Feather name="briefcase" size={18} color={COLORS.primary} style={{ marginRight: 6 }} />
             <Text style={styles.summaryTitle}>
@@ -197,6 +196,8 @@ export default function CollectionScreen({ navigation }) {
                     style={[styles.chip, rockId1 === entry.rockId && styles.chipActive]}
                     onPress={() => setRockId1(entry.rockId)}
                     accessibilityRole="button"
+                    accessibilityLabel={`Seleccionar ${entry.rock?.name} como primera roca`}
+                    accessibilityState={{ selected: rockId1 === entry.rockId }}
                   >
                     <Text style={[styles.chipText, rockId1 === entry.rockId && styles.chipTextActive]}>
                       {entry.rock?.name}
@@ -213,6 +214,8 @@ export default function CollectionScreen({ navigation }) {
                     style={[styles.chip, rockId2 === entry.rockId && styles.chipActive]}
                     onPress={() => setRockId2(entry.rockId)}
                     accessibilityRole="button"
+                    accessibilityLabel={`Seleccionar ${entry.rock?.name} como segunda roca`}
+                    accessibilityState={{ selected: rockId2 === entry.rockId }}
                   >
                     <Text style={[styles.chipText, rockId2 === entry.rockId && styles.chipTextActive]}>
                       {entry.rock?.name}
@@ -221,7 +224,11 @@ export default function CollectionScreen({ navigation }) {
                 ))}
               </ScrollView>
 
-              {fusionError ? <Text style={styles.fusionError}>{fusionError}</Text> : null}
+              {fusionError ? (
+                <Text accessibilityRole="alert" style={styles.fusionError}>
+                  {fusionError}
+                </Text>
+              ) : null}
 
               {fusionResult ? (
                 <View
@@ -246,6 +253,8 @@ export default function CollectionScreen({ navigation }) {
                   {fusionResult.rock ? (
                     <TouchableOpacity
                       style={styles.viewFusedBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Ver ficha geológica de ${fusionResult.discoveredItem}`}
                       onPress={() =>
                         navigation.navigate('RockDetail', {
                           rockId: fusionResult.rock.id,
@@ -253,7 +262,7 @@ export default function CollectionScreen({ navigation }) {
                         })
                       }
                     >
-                      <Text style={styles.viewFusedBtnText}>Ver Ficha de la Roca →</Text>
+                      <Text style={styles.viewFusedBtnText}>Ver Ficha de la Roca</Text>
                     </TouchableOpacity>
                   ) : null}
                 </View>
@@ -294,6 +303,7 @@ export default function CollectionScreen({ navigation }) {
                   })
                 }
                 accessibilityRole="button"
+                accessibilityLabel={`Abrir ficha geológica de ${item.rock?.name}`}
               >
                 <View style={styles.thumbBox}>
                   {getRockImageSource(item.rock) ? (
@@ -320,7 +330,7 @@ export default function CollectionScreen({ navigation }) {
                   <Text style={styles.rockSci}>{item.rock?.scientificName}</Text>
                   {isLockedByFusion ? (
                     <Text style={styles.fusionHint}>
-                      Descubierta por fusión. ¡Tómale una foto para desbloquear su información!
+                      Descubierta por fusión. Tómale una foto para desbloquear su información.
                     </Text>
                   ) : (
                     <>
@@ -332,7 +342,7 @@ export default function CollectionScreen({ navigation }) {
                       </Text>
                     </>
                   )}
-                  <Text style={styles.tapDetailText}>Ver ficha geológica →</Text>
+                  <Text style={styles.tapDetailText}>Ver ficha geológica</Text>
                 </View>
               </TouchableOpacity>
             );
@@ -351,9 +361,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
-    alignItems: 'center'
+    alignItems: 'center',
+    gap: SPACING.sm
   },
+  summaryInfo: { flex: 1, minWidth: 200 },
   titleRow: { flexDirection: 'row', alignItems: 'center' },
   summaryTitle: { fontSize: 17, fontWeight: '800', color: COLORS.text },
   summarySub: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2, lineHeight: 18 },
@@ -372,7 +385,9 @@ const styles = StyleSheet.create({
   pickLabel: { fontSize: 13, fontWeight: '700', color: COLORS.text, marginTop: 4, marginBottom: 4 },
   chipRow: { marginBottom: 6 },
   chip: {
-    paddingHorizontal: 12,
+    minHeight: MIN_TOUCH_SIZE,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
     paddingVertical: 8,
     backgroundColor: COLORS.surfaceAlt,
     borderRadius: 16,
@@ -396,7 +411,11 @@ const styles = StyleSheet.create({
   },
   fusionSuccessTitle: { fontSize: 14, fontWeight: '800', color: COLORS.success },
   fusionSuccessMsg: { fontSize: 13, color: COLORS.text, marginTop: 2 },
-  viewFusedBtn: { marginTop: 6 },
+  viewFusedBtn: {
+    minHeight: MIN_TOUCH_SIZE,
+    justifyContent: 'center',
+    marginTop: 6
+  },
   viewFusedBtnText: { fontSize: 13, fontWeight: '800', color: COLORS.primary },
   card: {
     flexDirection: 'row',
@@ -419,7 +438,7 @@ const styles = StyleSheet.create({
   },
   thumb: { width: 64, height: 64, resizeMode: 'contain' },
   info: { flex: 1, marginLeft: SPACING.sm, justifyContent: 'center' },
-  cardHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardHeaderRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
   rockName: { fontSize: 17, fontWeight: '800', color: COLORS.text },
   rockSci: { fontSize: 13, fontStyle: 'italic', color: COLORS.textSecondary, marginBottom: 4 },
   fusionPill: {

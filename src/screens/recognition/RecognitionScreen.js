@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, Switch } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Image,
+  Switch,
+  KeyboardAvoidingView,
+  Platform
+} from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../../context/AuthContext';
 import { recognitionApi, feedbackApi } from '../../api/services';
@@ -94,176 +103,197 @@ export default function RecognitionScreen({ navigation }) {
   const recognizedRockId = result?.rock?.id || result?.analysis?.rockId || result?.collection?.rockId;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {isGuest && (
-        <View style={styles.guestCounterCard}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.guestTitle}>Modo Invitado</Text>
-            <Text style={styles.guestSub}>
-              Te quedan {guestInfo?.remaining ?? 10} de {guestInfo?.limit ?? 10} reconocimientos gratuitos.
-            </Text>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        {isGuest && (
+          <View style={styles.guestCounterCard}>
+            <View style={{ flex: 1, minWidth: 180 }}>
+              <Text style={styles.guestTitle}>Modo Invitado</Text>
+              <Text style={styles.guestSub}>
+                Te quedan {guestInfo?.remaining ?? 10} de {guestInfo?.limit ?? 10} reconocimientos gratuitos.
+              </Text>
+            </View>
+            <AppButton
+              title="Guardar progreso"
+              variant="secondary"
+              onPress={() => navigation.navigate('GuestUpgrade')}
+              style={{ paddingHorizontal: 14 }}
+            />
           </View>
-          <AppButton
-            title="Guardar progreso"
-            variant="secondary"
-            onPress={() => navigation.navigate('GuestUpgrade')}
-            style={{ paddingVertical: 8, paddingHorizontal: 12, minHeight: 40 }}
-          />
-        </View>
-      )}
+        )}
 
-      <View style={styles.card}>
-        <Text style={styles.title}>Identificar Roca por Imagen</Text>
-        <Text style={styles.subtitle}>
-          Toma una fotografía clara de la roca o selecciona una imagen desde tu dispositivo.
-        </Text>
+        <View style={styles.card}>
+          <Text style={styles.title}>Identificar Roca por Imagen</Text>
+          <Text style={styles.subtitle}>
+            Toma una fotografía clara de la roca o selecciona una imagen desde tu dispositivo.
+          </Text>
 
-        <View style={styles.buttonRow}>
-          <AppButton title="Usar Cámara" onPress={takePhoto} style={styles.halfBtn} />
-          <AppButton title="Abrir Galería" variant="outline" onPress={pickFromGallery} style={styles.halfBtn} />
-        </View>
+          <View style={styles.buttonRow}>
+            <AppButton title="Usar Cámara" onPress={takePhoto} style={styles.halfBtn} />
+            <AppButton title="Abrir Galería" variant="outline" onPress={pickFromGallery} style={styles.halfBtn} />
+          </View>
 
-        {selectedAsset && (
-          <View style={styles.previewBox}>
-            <Image source={{ uri: selectedAsset.uri }} style={styles.previewImage} />
-            <View style={styles.previewActions}>
-              <AppButton
-                title="Analizar Roca con IA"
-                loading={analyzing}
-                onPress={handleAnalyze}
-                style={{ marginBottom: SPACING.sm }}
+          {selectedAsset && (
+            <View style={styles.previewBox}>
+              <Image
+                source={{ uri: selectedAsset.uri }}
+                style={styles.previewImage}
+                accessibilityLabel="Vista previa de la fotografía seleccionada para analizar"
               />
+              <View style={styles.previewActions}>
+                <AppButton
+                  title="Analizar Roca con IA"
+                  loading={analyzing}
+                  onPress={handleAnalyze}
+                  style={{ marginBottom: SPACING.sm }}
+                />
+                <AppButton
+                  title="Cambiar imagen"
+                  variant="outline"
+                  disabled={analyzing}
+                  onPress={() => {
+                    setSelectedAsset(null);
+                    setResult(null);
+                  }}
+                />
+              </View>
+            </View>
+          )}
+        </View>
+
+        {error && (
+          <View style={{ marginTop: SPACING.md }}>
+            <ErrorState
+              message={error}
+              onRetry={!limitReached && selectedAsset ? handleAnalyze : undefined}
+            />
+            {limitReached && (
               <AppButton
-                title="Cambiar imagen"
-                variant="outline"
-                disabled={analyzing}
-                onPress={() => {
-                  setSelectedAsset(null);
-                  setResult(null);
-                }}
+                title="Crear Cuenta y Transferir Mi Colección"
+                variant="secondary"
+                onPress={() => navigation.navigate('GuestUpgrade')}
               />
+            )}
+          </View>
+        )}
+
+        {result && (
+          <View style={styles.resultCard}>
+            <View style={styles.resultHeader}>
+              <View
+                style={[
+                  styles.statusPill,
+                  {
+                    backgroundColor: result.newDiscovery
+                      ? COLORS.successBg || '#D4EDDA'
+                      : '#E2ECE9'
+                  }
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.statusPillText,
+                    { color: result.newDiscovery ? COLORS.success : COLORS.primary }
+                  ]}
+                >
+                  {result.newDiscovery ? 'NUEVO DESCUBRIMIENTO' : 'YA EN TU COLECCIÓN'}
+                </Text>
+              </View>
+              <Text style={styles.confidence}>
+                Confianza: {Number(result.analysis?.confidence || 0).toFixed(0)}%
+              </Text>
+            </View>
+
+            <Text style={styles.rockName}>{result.rock?.name || result.analysis?.result}</Text>
+            {result.rock?.scientificName ? (
+              <Text style={styles.scientificName}>{result.rock.scientificName}</Text>
+            ) : null}
+            {result.rock?.description ? (
+              <Text style={styles.rockDesc}>{result.rock.description}</Text>
+            ) : null}
+
+            {result.unlockedAchievements?.length > 0 && (
+              <View style={styles.achievementBanner}>
+                <Text style={styles.achTitle}>Logros Desbloqueados</Text>
+                {result.unlockedAchievements.map((ach) => (
+                  <Text key={ach.id} style={styles.achItem}>
+                    - {ach.name}
+                  </Text>
+                ))}
+              </View>
+            )}
+
+            {recognizedRockId ? (
+              <AppButton
+                title="Ver Ficha Geológica de la Roca"
+                onPress={() =>
+                  navigation.navigate('RockDetail', {
+                    rockId: recognizedRockId,
+                    initialRock: result.rock
+                  })
+                }
+                style={{ marginTop: SPACING.md }}
+              />
+            ) : null}
+
+            <AppButton
+              title="Ver en el Catálogo"
+              variant="outline"
+              onPress={() => navigation.navigate('CatalogList')}
+              style={{ marginTop: SPACING.sm }}
+            />
+
+            <View style={styles.feedbackSection}>
+              <Text style={styles.feedbackTitle}>¿Fue acertado este diagnóstico?</Text>
+              {isGuest ? (
+                <Text style={styles.guestFeedbackNote}>
+                  Inicia sesión o crea una cuenta para evaluar los resultados de la inteligencia artificial.
+                </Text>
+              ) : feedbackSent ? (
+                <Text style={styles.feedbackSuccess} accessibilityRole="alert">
+                  Gracias. Tu evaluación fue registrada para este análisis.
+                </Text>
+              ) : (
+                <>
+                  {feedbackError ? <ErrorState message={feedbackError} /> : null}
+                  <View style={styles.switchRow}>
+                    <Text style={styles.switchLabel}>
+                      {isCorrect ? 'Sí, la identificación es correcta' : 'No, la identificación falló'}
+                    </Text>
+                    <Switch
+                      value={isCorrect}
+                      onValueChange={setIsCorrect}
+                      accessibilityLabel="Indicar si la identificación de la roca fue correcta"
+                      trackColor={{ false: COLORS.border, true: COLORS.primaryLight }}
+                      thumbColor={isCorrect ? COLORS.primary : '#f4f3f4'}
+                    />
+                  </View>
+                  <FormField
+                    label="Comentario opcional"
+                    value={comment}
+                    onChangeText={setComment}
+                    placeholder="Ej. Excelente precisión"
+                  />
+                  <AppButton
+                    title="Enviar Feedback"
+                    variant="secondary"
+                    loading={feedbackLoading}
+                    onPress={handleSendFeedback}
+                  />
+                </>
+              )}
             </View>
           </View>
         )}
-      </View>
-
-      {error && (
-        <View style={{ marginTop: SPACING.md }}>
-          <ErrorState message={error} />
-          {limitReached && (
-            <AppButton
-              title="Crear Cuenta y Transferir Mi Colección"
-              variant="secondary"
-              onPress={() => navigation.navigate('GuestUpgrade')}
-            />
-          )}
-        </View>
-      )}
-
-      {result && (
-        <View style={styles.resultCard}>
-          <View style={styles.resultHeader}>
-            <View
-              style={[
-                styles.statusPill,
-                {
-                  backgroundColor: result.newDiscovery
-                    ? COLORS.successBg || '#D4EDDA'
-                    : '#E2ECE9'
-                }
-              ]}
-            >
-              <Text
-                style={[
-                  styles.statusPillText,
-                  { color: result.newDiscovery ? COLORS.success : COLORS.primary }
-                ]}
-              >
-                {result.newDiscovery ? '¡NUEVO DESCUBRIMIENTO!' : 'YA EN TU COLECCIÓN'}
-              </Text>
-            </View>
-            <Text style={styles.confidence}>
-              Confianza: {Number(result.analysis?.confidence || 0).toFixed(0)}%
-            </Text>
-          </View>
-
-          <Text style={styles.rockName}>{result.rock?.name || result.analysis?.result}</Text>
-          {result.rock?.scientificName ? (
-            <Text style={styles.scientificName}>{result.rock.scientificName}</Text>
-          ) : null}
-          {result.rock?.description ? (
-            <Text style={styles.rockDesc}>{result.rock.description}</Text>
-          ) : null}
-
-          {result.unlockedAchievements?.length > 0 && (
-            <View style={styles.achievementBanner}>
-              <Text style={styles.achTitle}>¡Logros Desbloqueados!</Text>
-              {result.unlockedAchievements.map((ach) => (
-                <Text key={ach.id} style={styles.achItem}>
-                  • {ach.name}
-                </Text>
-              ))}
-            </View>
-          )}
-
-          {recognizedRockId ? (
-            <AppButton
-              title="Ver Ficha Geológica de la Roca"
-              onPress={() =>
-                navigation.navigate('RockDetail', {
-                  rockId: recognizedRockId,
-                  initialRock: result.rock
-                })
-              }
-              style={{ marginTop: SPACING.md }}
-            />
-          ) : null}
-
-          <AppButton
-            title="Ver en el Catálogo"
-            variant="outline"
-            onPress={() => navigation.navigate('CatalogList')}
-            style={{ marginTop: SPACING.sm }}
-          />
-
-          <View style={styles.feedbackSection}>
-            <Text style={styles.feedbackTitle}>¿Fue acertado este diagnóstico?</Text>
-            {feedbackSent ? (
-              <Text style={styles.feedbackSuccess}>
-                ¡Gracias! Tu evaluación fue registrada para este análisis.
-              </Text>
-            ) : (
-              <>
-                {feedbackError ? <ErrorState message={feedbackError} /> : null}
-                <View style={styles.switchRow}>
-                  <Text style={styles.switchLabel}>
-                    {isCorrect ? 'Sí, la identificación es correcta' : 'No, la identificación falló'}
-                  </Text>
-                  <Switch
-                    value={isCorrect}
-                    onValueChange={setIsCorrect}
-                    trackColor={{ false: COLORS.border, true: COLORS.primaryLight }}
-                    thumbColor={isCorrect ? COLORS.primary : '#f4f3f4'}
-                  />
-                </View>
-                <FormField
-                  label="Comentario opcional"
-                  value={comment}
-                  onChangeText={setComment}
-                  placeholder="Ej. Excelente precisión"
-                />
-                <AppButton
-                  title="Enviar Feedback"
-                  variant="secondary"
-                  loading={feedbackLoading}
-                  onPress={handleSendFeedback}
-                />
-              </>
-            )}
-          </View>
-        </View>
-      )}
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -276,7 +306,9 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     marginBottom: SPACING.md,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    gap: SPACING.sm,
     borderWidth: 1,
     borderColor: '#C5D5EA'
   },
@@ -346,6 +378,7 @@ const styles = StyleSheet.create({
     borderTopColor: COLORS.border
   },
   feedbackTitle: { fontSize: 16, fontWeight: '800', color: COLORS.text, marginBottom: SPACING.sm },
+  guestFeedbackNote: { fontSize: 13, color: COLORS.textSecondary, lineHeight: 19 },
   feedbackSuccess: { fontSize: 14, fontWeight: '700', color: COLORS.success, paddingVertical: SPACING.sm },
   switchRow: {
     flexDirection: 'row',
@@ -353,5 +386,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: SPACING.sm
   },
-  switchLabel: { fontSize: 14, fontWeight: '700', color: COLORS.text }
+  switchLabel: { flex: 1, paddingRight: SPACING.sm, fontSize: 14, fontWeight: '700', color: COLORS.text }
 });

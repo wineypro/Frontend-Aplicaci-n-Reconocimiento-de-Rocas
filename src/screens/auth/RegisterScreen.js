@@ -12,12 +12,31 @@ export default function RegisterScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [migrateGuest, setMigrateGuest] = useState(true);
+  const [submitted, setSubmitted] = useState(false);
   const [apiError, setApiError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const isFormValid = userName.trim().length > 2 && email.trim().length > 5 && password.length >= 8;
+  const userNameError =
+    submitted && userName.trim().length <= 2
+      ? 'Ingresa un nombre de al menos 3 caracteres.'
+      : null;
+  const emailError =
+    submitted && (!email.trim().includes('@') || email.trim().length <= 5)
+      ? 'Ingresa un correo electrónico válido.'
+      : null;
+  const passwordError =
+    submitted && password.length < 8
+      ? 'La contraseña debe tener al menos 8 caracteres.'
+      : null;
+
+  const isFormValid =
+    userName.trim().length > 2 &&
+    email.trim().includes('@') &&
+    email.trim().length > 5 &&
+    password.length >= 8;
 
   const handleRegister = async () => {
+    setSubmitted(true);
     if (!isFormValid) return;
     setApiError(null);
     setLoading(true);
@@ -30,7 +49,6 @@ export default function RegisterScreen({ navigation }) {
         migrateCurrentGuest: isGuest && migrateGuest
       });
       
-      // SOLUCIÓN: Reiniciar el historial si veníamos de invitado
       if (isGuest) {
         navigation.reset({
           index: 0,
@@ -45,7 +63,7 @@ export default function RegisterScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           
           <View style={styles.headerBox}>
@@ -62,6 +80,7 @@ export default function RegisterScreen({ navigation }) {
               value={userName}
               onChangeText={setUserName}
               placeholder="Ej. GeologoMaestro"
+              error={userNameError}
             />
             <FormField
               label="Correo electrónico *"
@@ -69,6 +88,7 @@ export default function RegisterScreen({ navigation }) {
               onChangeText={setEmail}
               placeholder="usuario@correo.cl"
               keyboardType="email-address"
+              error={emailError}
             />
             <FormField
               label="Contraseña (mínimo 8 caracteres) *"
@@ -76,6 +96,7 @@ export default function RegisterScreen({ navigation }) {
               onChangeText={setPassword}
               placeholder="********"
               secureTextEntry
+              error={passwordError}
             />
 
             {isGuest && guestInfo ? (
@@ -89,6 +110,8 @@ export default function RegisterScreen({ navigation }) {
                 <Switch
                   value={migrateGuest}
                   onValueChange={setMigrateGuest}
+                  accessibilityLabel="Guardar progreso actual de invitado"
+                  accessibilityHint="Activa esta opción para migrar tus hallazgos temporales a tu nueva cuenta"
                   trackColor={{ false: COLORS.border, true: COLORS.primaryLight }}
                   thumbColor={migrateGuest ? COLORS.primary : '#f4f3f4'}
                 />
@@ -98,7 +121,6 @@ export default function RegisterScreen({ navigation }) {
             <AppButton
               title={isGuest && migrateGuest ? 'Registrarme y Migrar Progreso' : 'Crear mi Cuenta'}
               loading={loading}
-              disabled={!isFormValid}
               onPress={handleRegister}
               style={{ marginTop: SPACING.sm }}
             />

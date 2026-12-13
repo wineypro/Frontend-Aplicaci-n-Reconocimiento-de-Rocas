@@ -24,7 +24,6 @@ export default function LoginScreen({ navigation }) {
     try {
       await login(email.trim(), password, { migrateCurrentGuest: isGuest && migrateGuest });
       
-      // SOLUCIÓN: Si era invitado, forzamos la limpieza del historial para que no se quede atrapado
       if (isGuest) {
         navigation.reset({
           index: 0,
@@ -33,13 +32,13 @@ export default function LoginScreen({ navigation }) {
       }
     } catch (err) {
       setApiError(err.message);
-      setLoading(false); // Solo quitamos el loading si falla
+      setLoading(false);
     }
   };
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           
           <View style={styles.headerBox}>
@@ -77,6 +76,8 @@ export default function LoginScreen({ navigation }) {
                 <Switch
                   value={migrateGuest}
                   onValueChange={setMigrateGuest}
+                  accessibilityLabel="Transferir mi partida de invitado a esta cuenta"
+                  accessibilityHint="Activa esta opción para conservar tus hallazgos temporales"
                   trackColor={{ false: COLORS.border, true: COLORS.primaryLight }}
                   thumbColor={migrateGuest ? COLORS.primary : '#f4f3f4'}
                 />
@@ -95,7 +96,7 @@ export default function LoginScreen({ navigation }) {
           <AppButton
             title="¿No tienes cuenta? Regístrate aquí"
             variant="outline"
-            onPress={() => navigation.navigate('Register')}
+            onPress={() => navigation.navigate(isGuest ? 'GuestUpgrade' : 'Register')}
             style={{ marginTop: SPACING.lg }}
           />
         </ScrollView>

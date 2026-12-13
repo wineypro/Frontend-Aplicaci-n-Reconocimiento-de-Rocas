@@ -8,8 +8,11 @@ import {
   Image,
   Modal,
   TextInput,
-  ScrollView
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { catalogApi } from '../../api/services';
 import { LoadingState, ErrorState, EmptyState, AppButton } from '../../components/UI';
@@ -17,6 +20,7 @@ import { getRockImageSource } from '../../utils/rockImages';
 import { COLORS, SPACING, MIN_TOUCH_SIZE } from '../../theme/theme';
 
 export default function CatalogScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
   const [rocks, setRocks] = useState([]);
   const [types, setTypes] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -41,7 +45,6 @@ export default function CatalogScreen({ navigation }) {
       setTypes(typesRes?.items || (Array.isArray(typesRes) ? typesRes : []));
       setCategories(catsRes?.items || (Array.isArray(catsRes) ? catsRes : []));
     } catch {
-      // Ignorar fallo en filtros secundarios
     }
   }, []);
 
@@ -64,7 +67,6 @@ export default function CatalogScreen({ navigation }) {
         list = Array.isArray(res) ? res : res?.items || [];
       }
 
-      // Aplicamos filtrado de Tipo y Categoría en cliente también por si se combinan varios filtros a la vez
       if (selectedTypeId) {
         list = list.filter((r) => Number(r.typeId) === Number(selectedTypeId));
       }
@@ -132,6 +134,7 @@ export default function CatalogScreen({ navigation }) {
         onPress={() => setSelectedRock(item)}
         accessibilityRole="button"
         accessibilityLabel={`Seleccionar ${item.name}`}
+        accessibilityState={{ selected: isSelected }}
       >
         {imgSource ? (
           <Image source={imgSource} style={styles.blockImage} />
@@ -170,10 +173,16 @@ export default function CatalogScreen({ navigation }) {
             onChangeText={setSearchQuery}
             placeholder="Buscar roca o mineral..."
             placeholderTextColor={COLORS.textSecondary}
+            accessibilityLabel="Buscar roca o mineral por nombre"
             style={styles.searchInput}
           />
           {searchQuery ? (
-            <TouchableOpacity onPress={() => setSearchQuery('')}>
+            <TouchableOpacity
+              onPress={() => setSearchQuery('')}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel="Limpiar búsqueda"
+            >
               <Feather name="x-circle" size={18} color={COLORS.textSecondary} />
             </TouchableOpacity>
           ) : null}
@@ -183,6 +192,7 @@ export default function CatalogScreen({ navigation }) {
           style={[styles.filterBtn, hasActiveFilters && styles.filterBtnActive]}
           onPress={() => setShowFilterModal(true)}
           accessibilityRole="button"
+          accessibilityLabel="Abrir filtros del catálogo"
         >
           <Feather name="sliders" size={18} color={hasActiveFilters ? '#FFF' : COLORS.primary} />
           <Text style={[styles.filterText, hasActiveFilters && { color: '#FFF' }]}>Filtros</Text>
@@ -194,7 +204,12 @@ export default function CatalogScreen({ navigation }) {
           {rocks.length} {rocks.length === 1 ? 'espécimen registrado' : 'especímenes registrados'}
         </Text>
         {hasActiveFilters && (
-          <TouchableOpacity onPress={clearFilters}>
+          <TouchableOpacity
+            onPress={clearFilters}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityRole="button"
+            accessibilityLabel="Limpiar todos los filtros activos"
+          >
             <Text style={styles.clearText}>Limpiar filtros</Text>
           </TouchableOpacity>
         )}
@@ -219,14 +234,14 @@ export default function CatalogScreen({ navigation }) {
           renderItem={renderGridSlot}
           contentContainerStyle={[
             styles.gridContainer,
-            selectedRock && { paddingBottom: 230 }
+            selectedRock && { paddingBottom: 230 + insets.bottom }
           ]}
           columnWrapperStyle={styles.rowWrapper}
         />
       )}
 
       {selectedRock && (
-        <View style={styles.bottomPanel}>
+        <View style={[styles.bottomPanel, { paddingBottom: Math.max(SPACING.md, insets.bottom + SPACING.sm) }]}>
           <View style={styles.panelHeader}>
             <View style={styles.panelImgBox}>
               {getRockImageSource(selectedRock) ? (
@@ -245,14 +260,20 @@ export default function CatalogScreen({ navigation }) {
                 ) : null}
               </View>
             </View>
-            <TouchableOpacity onPress={() => setSelectedRock(null)} style={styles.closeBtn}>
+            <TouchableOpacity
+              onPress={() => setSelectedRock(null)}
+              style={styles.closeBtn}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar vista previa de roca"
+            >
               <Feather name="x" size={24} color={COLORS.textSecondary} />
             </TouchableOpacity>
           </View>
 
           <Text style={styles.panelDesc} numberOfLines={2}>
             {selectedRock.composition === 'LOCKED_BY_FUSION'
-              ? 'Esta roca la descubriste por fusión. ¡Encuéntrala por foto para desbloquear su información!'
+              ? 'Esta roca la descubriste por fusión. Encuéntrala por foto para desbloquear su información.'
               : selectedRock.description || 'Espécimen geológico registrado en GeoDex.'}
           </Text>
 
@@ -270,16 +291,25 @@ export default function CatalogScreen({ navigation }) {
         animationType="slide"
         onRequestClose={() => setShowFilterModal(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <View style={[styles.modalCard, { paddingBottom: Math.max(SPACING.lg, insets.bottom + SPACING.md) }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Filtrar Catálogo</Text>
-              <TouchableOpacity onPress={() => setShowFilterModal(false)}>
+              <TouchableOpacity
+                onPress={() => setShowFilterModal(false)}
+                style={styles.closeBtn}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar ventana de filtros"
+              >
                 <Feather name="x" size={24} color={COLORS.text} />
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={{ maxHeight: 400 }}>
+            <ScrollView style={{ maxHeight: 400 }} keyboardShouldPersistTaps="handled">
               <Text style={styles.filterSectionTitle}>Tipo Geológico</Text>
               <View style={styles.chipWrap}>
                 {types.map((t) => (
@@ -287,6 +317,9 @@ export default function CatalogScreen({ navigation }) {
                     key={t.id}
                     style={[styles.chip, selectedTypeId === t.id && styles.chipActive]}
                     onPress={() => setSelectedTypeId(selectedTypeId === t.id ? null : t.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Filtrar por tipo ${t.name}`}
+                    accessibilityState={{ selected: selectedTypeId === t.id }}
                   >
                     <Text style={[styles.chipText, selectedTypeId === t.id && styles.chipTextActive]}>
                       {t.name}
@@ -302,6 +335,9 @@ export default function CatalogScreen({ navigation }) {
                     key={c.id}
                     style={[styles.chip, selectedCategoryId === c.id && styles.chipActive]}
                     onPress={() => setSelectedCategoryId(selectedCategoryId === c.id ? null : c.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Filtrar por categoría ${c.name}`}
+                    accessibilityState={{ selected: selectedCategoryId === c.id }}
                   >
                     <Text style={[styles.chipText, selectedCategoryId === c.id && styles.chipTextActive]}>
                       {c.name}
@@ -317,6 +353,7 @@ export default function CatalogScreen({ navigation }) {
                   onChangeText={setMinHardness}
                   placeholder="Mín (ej. 2)"
                   keyboardType="numeric"
+                  accessibilityLabel="Dureza mínima de Mohs"
                   style={styles.hardnessInput}
                 />
                 <Text style={{ marginHorizontal: 8, fontWeight: '800' }}>a</Text>
@@ -325,6 +362,7 @@ export default function CatalogScreen({ navigation }) {
                   onChangeText={setMaxHardness}
                   placeholder="Máx (ej. 7)"
                   keyboardType="numeric"
+                  accessibilityLabel="Dureza máxima de Mohs"
                   style={styles.hardnessInput}
                 />
               </View>
@@ -344,7 +382,7 @@ export default function CatalogScreen({ navigation }) {
               />
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -368,7 +406,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
     borderRadius: 12,
     paddingHorizontal: SPACING.sm,
-    minHeight: 44,
+    minHeight: MIN_TOUCH_SIZE,
     borderWidth: 1,
     borderColor: COLORS.border
   },
@@ -377,7 +415,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    minHeight: 44,
+    minHeight: MIN_TOUCH_SIZE,
     borderRadius: 12,
     borderWidth: 1.5,
     borderColor: COLORS.primary,
@@ -389,6 +427,7 @@ const styles = StyleSheet.create({
   subHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs
   },
@@ -414,6 +453,12 @@ const styles = StyleSheet.create({
     elevation: 4
   },
   blockImage: { width: '68%', height: '68%', resizeMode: 'contain' },
+  fusionSlotPlaceholder: {
+    width: '68%',
+    height: '68%',
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
   slotLabel: {
     fontSize: 12,
     fontWeight: '800',
@@ -462,7 +507,7 @@ const styles = StyleSheet.create({
   panelImage: { width: 54, height: 54, resizeMode: 'contain' },
   panelTitle: { fontSize: 20, fontWeight: '900', color: COLORS.text },
   panelSub: { fontSize: 13, fontStyle: 'italic', color: COLORS.textSecondary },
-  badgeRow: { flexDirection: 'row', gap: 8, marginTop: 6 },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
   panelBadge: {
     backgroundColor: COLORS.successBg,
     color: COLORS.success,
@@ -481,7 +526,12 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 6
   },
-  closeBtn: { padding: 6 },
+  closeBtn: {
+    minWidth: MIN_TOUCH_SIZE,
+    minHeight: MIN_TOUCH_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
   panelDesc: { fontSize: 14, color: COLORS.text, lineHeight: 20 },
   modalBackdrop: {
     flex: 1,
@@ -510,6 +560,8 @@ const styles = StyleSheet.create({
   },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
+    minHeight: 40,
+    justifyContent: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,

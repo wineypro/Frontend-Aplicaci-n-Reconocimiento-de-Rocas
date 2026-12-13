@@ -6,14 +6,16 @@ import {
   ActivityIndicator,
   TextInput,
   Modal,
+  ScrollView,
   StyleSheet
 } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { COLORS, SPACING, MIN_TOUCH_SIZE } from '../theme/theme';
 
 export const AppButton = ({
   title,
   onPress,
-  variant = 'primary', // 'primary' | 'secondary' | 'outline' | 'danger'
+  variant = 'primary',
   disabled = false,
   loading = false,
   accessibilityLabel,
@@ -87,7 +89,7 @@ export const FormField = ({
     />
     {error ? (
       <Text accessibilityRole="alert" style={styles.errorText}>
-        ⚠ {error}
+        {error}
       </Text>
     ) : null}
   </View>
@@ -100,9 +102,9 @@ export const LoadingState = ({ message = 'Cargando información...' }) => (
   </View>
 );
 
-export const EmptyState = ({ icon = '🪨', title, description, actionLabel, onAction }) => (
+export const EmptyState = ({ icon = 'layers', title, description, actionLabel, onAction }) => (
   <View style={styles.centerBox}>
-    <Text style={styles.stateIcon}>{icon}</Text>
+    <Feather name={icon} size={40} color={COLORS.textSecondary} style={styles.stateIcon} />
     <Text style={styles.stateTitle}>{title}</Text>
     {description ? <Text style={styles.stateDesc}>{description}</Text> : null}
     {actionLabel && onAction ? (
@@ -113,7 +115,10 @@ export const EmptyState = ({ icon = '🪨', title, description, actionLabel, onA
 
 export const ErrorState = ({ message, onRetry }) => (
   <View style={styles.errorBox} accessibilityRole="alert">
-    <Text style={styles.errorIcon}>⚠️ No se pudo completar la operación</Text>
+    <View style={styles.errorHeader}>
+      <Feather name="alert-triangle" size={18} color={COLORS.danger} style={{ marginRight: 6 }} />
+      <Text style={styles.errorIcon}>No se pudo completar la operación</Text>
+    </View>
     <Text style={styles.errorDesc}>{message}</Text>
     {onRetry ? (
       <AppButton
@@ -133,11 +138,11 @@ export const GuestBanner = ({ guestInfo, onUpgradePress }) => {
 
   return (
     <View style={[styles.guestBanner, isExhausted && styles.guestBannerExhausted]}>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, minWidth: 180 }}>
         <Text style={styles.guestBannerTitle}>
           {isExhausted
-            ? '⛔ Límite de invitado alcanzado (0/10)'
-            : `🧭 Sesión Temporal de Invitado: ${remaining} de ${guestInfo.limit || 10} reconocimientos disponibles`}
+            ? 'Límite de invitado alcanzado (0/10)'
+            : `Sesión Temporal de Invitado: ${remaining} de ${guestInfo.limit || 10} reconocimientos disponibles`}
         </Text>
         <Text style={styles.guestBannerSub}>
           Tu progreso es temporal. Crea una cuenta para guardar tus hallazgos y desbloquear uso ilimitado.
@@ -170,8 +175,10 @@ export const ConfirmModal = ({
   <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
     <View style={styles.modalBackdrop}>
       <View style={styles.modalCard} accessibilityViewIsModal>
-        <Text style={styles.modalTitle}>{title}</Text>
-        <Text style={styles.modalMsg}>{message}</Text>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <Text style={styles.modalTitle}>{title}</Text>
+          <Text style={styles.modalMsg}>{message}</Text>
+        </ScrollView>
         <View style={styles.modalActions}>
           <AppButton
             title={cancelLabel}
@@ -248,7 +255,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   stateIcon: {
-    fontSize: 42,
     marginBottom: SPACING.sm
   },
   stateTitle: {
@@ -273,11 +279,15 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: COLORS.danger
   },
+  errorHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4
+  },
   errorIcon: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.danger,
-    marginBottom: 4
+    color: COLORS.danger
   },
   errorDesc: {
     fontSize: 14,
@@ -293,7 +303,9 @@ const styles = StyleSheet.create({
     marginHorizontal: SPACING.md,
     marginTop: SPACING.sm,
     flexDirection: 'row',
-    alignItems: 'center'
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: SPACING.sm
   },
   guestBannerExhausted: {
     backgroundColor: COLORS.dangerBg,
@@ -310,17 +322,16 @@ const styles = StyleSheet.create({
     marginTop: 2
   },
   guestUpgradeBtn: {
-    minHeight: 40,
+    minHeight: MIN_TOUCH_SIZE,
     backgroundColor: COLORS.primary,
-    paddingHorizontal: SPACING.sm,
+    paddingHorizontal: SPACING.md,
     paddingVertical: 8,
     borderRadius: 8,
-    marginLeft: SPACING.sm,
     justifyContent: 'center'
   },
   guestUpgradeText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700'
   },
   modalBackdrop: {
@@ -332,7 +343,8 @@ const styles = StyleSheet.create({
   modalCard: {
     backgroundColor: COLORS.surface,
     borderRadius: 14,
-    padding: SPACING.lg
+    padding: SPACING.lg,
+    maxHeight: '85%'
   },
   modalTitle: {
     fontSize: 18,

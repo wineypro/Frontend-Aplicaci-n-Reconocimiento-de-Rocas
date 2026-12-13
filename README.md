@@ -1,80 +1,60 @@
 # GeoDex Mobile
 
-Aplicación móvil desarrollada con React Native y Expo para la identificación, catalogación y aprendizaje de rocas. La app está orientada a ayudar a usuarios a explorar una colección de minerales y rocas, visualizar detalles, seguir su progreso y acceder a una experiencia de reconocimiento visual.
-
-## Descripción
-
-GeoDex Mobile combina una interfaz de usuario amigable con funcionalidades de:
-
-- Reconocimiento y visualización de rocas
-- Catálogo con información detallada por tipo de roca
-- Colección personal del usuario
-- Seguimiento de progreso académico o de aprendizaje
-- Autenticación de acceso
-- Vista administrativa
+Aplicación móvil educativa desarrollada con React Native y Expo para la identificación, catalogación y aprendizaje de rocas y minerales. Se integra con el backend REST de reconocimiento de rocas (Node.js, Express, Sequelize y SQLite) y la API externa de GeoDex.
 
 ## Stack tecnológico
 
-- React Native
-- Expo SDK 58
-- React Navigation
-- AsyncStorage
-- Expo Image Picker
-- JavaScript
+* React Native y Expo
+* React Navigation (Native Stack)
+* AsyncStorage (persistencia de sesión JWT y sesión temporal de invitado)
+* Expo Image Picker (cámara y galería)
+* Vector Icons (`@expo/vector-icons/Feather`)
+* Safe Area Context (`react-native-safe-area-context`)
 
 ## Requisitos previos
 
-Antes de ejecutar la app necesitas tener instalado:
+* Node.js (versión LTS recomendada)
+* npm
+* Backend de reconocimiento de rocas en ejecución
+* Android Studio, Xcode o la app Expo Go en un dispositivo físico
 
-- Node.js (versión recomendada LTS)
-- npm o bun
-- Expo CLI (se puede usar vía `npx`)
-- Android Studio o Xcode para emulación nativa (opcional)
+## Instalación y configuración del backend
 
-## Instalación
-
-1. Clona el repositorio:
+1. Clona el repositorio e instala dependencias:
 
 ```bash
 git clone <url-del-repositorio>
 cd Frontend-Aplicaci-n-Reconocimiento-de-Rocas
-```
-
-2. Instala las dependencias:
-
-```bash
 npm install
 ```
 
-Si prefieres usar Expo para resolver dependencias compatibles con la versión del SDK, también puedes ejecutar:
+2. Crea un archivo `.env` en la raíz del proyecto a partir de `.env.example`:
 
-```bash
-npx expo install
+```env
+EXPO_PUBLIC_API_URL=http://localhost:8080/api
 ```
 
-## Ejecución
+Notas importantes para la conexión:
 
-Inicia la aplicación con:
+* En **Web** o **simulador iOS**, `http://localhost:8080/api` funciona directamente.
+* En **emulador Android**, usa `http://10.0.2.2:8080/api`.
+* En **dispositivo físico con Expo Go**, reemplaza `localhost` por la dirección IP local de tu equipo en la misma red Wi-Fi (por ejemplo, `http://192.168.1.50:8080/api`).
 
-```bash
-npm start
-```
-
-O directamente:
+3. Ejecuta la aplicación:
 
 ```bash
 npx expo start
 ```
 
-### Ejecutar en plataformas
+Para abrir directamente en una plataforma:
 
 ```bash
-npx expo start --android
-npx expo start --ios
-npx expo start --web
+npm run android
+npm run ios
+npm run web
 ```
 
-## Estructura del proyecto
+## Estructura de carpetas
 
 ```text
 .
@@ -82,105 +62,109 @@ npx expo start --web
 ├── app.json
 ├── index.js
 ├── package.json
+├── .env.example
 ├── README.md
 ├── assets/
-│   ├── blocks/
-│   ├── icon.png
-│   ├── favicon.png
-│   └── android-*
-├── src/
-│   ├── api/
-│   │   ├── apiClient.js
-│   │   └── services.js
-│   ├── components/
-│   │   └── UI.js
-│   ├── context/
-│   │   └── AuthContext.js
-│   ├── navigation/
-│   │   └── AppNavigator.js
-│   ├── screens/
-│   │   ├── HomeDashboardScreen.js
-│   │   ├── SplashScreen.js
-│   │   ├── admin/
-│   │   ├── auth/
-│   │   ├── catalog/
-│   │   ├── collection/
-│   │   ├── progress/
-│   │   └── recognition/
-│   ├── theme/
-│   │   └── theme.js
-│   └── utils/
-│       └── rockImages.js
+│   └── blocks/
+├── docs/
+│   └── screenshots/
+└── src/
+    ├── api/
+    │   ├── apiClient.js
+    │   └── services.js
+    ├── components/
+    │   └── UI.js
+    ├── context/
+    │   └── AuthContext.js
+    ├── navigation/
+    │   └── AppNavigator.js
+    ├── screens/
+    │   ├── SplashScreen.js
+    │   ├── HomeDashboardScreen.js
+    │   ├── admin/
+    │   │   ├── AdminScreen.js
+    │   │   ├── AdminStatsTab.js
+    │   │   ├── AdminUsersTab.js
+    │   │   ├── AdminCatalogTab.js
+    │   │   ├── AdminAchievementsTab.js
+    │   │   └── adminStyles.js
+    │   ├── auth/
+    │   │   ├── WelcomeScreen.js
+    │   │   ├── LoginScreen.js
+    │   │   └── RegisterScreen.js
+    │   ├── catalog/
+    │   │   ├── CatalogScreen.js
+    │   │   └── RockDetailScreen.js
+    │   ├── collection/
+    │   │   └── CollectionScreen.js
+    │   ├── progress/
+    │   │   └── ProgressScreen.js
+    │   └── recognition/
+    │       └── RecognitionScreen.js
+    ├── theme/
+    │   └── theme.js
+    └── utils/
+        └── rockImages.js
 ```
 
-## Funcionalidades principales
+## Flujos de navegación y roles
 
-### 1. Autenticación
-- Pantallas de bienvenida, inicio de sesión y registro
-- Estado global del usuario gestionado con contexto de autenticación
+* **Anónimo (`Welcome` -> `Login` / `Register`):** pantalla inicial con acceso a inicio de sesión, registro o creación de sesión temporal de invitado.
+* **Invitado (`Dashboard`):** acceso al catálogo, escáner con límite de 10 reconocimientos por sesión (`X-Guest-Token`), hallazgos temporales y progreso temporal con banner para migrar datos a una cuenta registrada (`GuestUpgrade`).
+* **Usuario autenticado (`Dashboard`):** acceso ilimitado al escáner, catálogo con filtros, colección personal con laboratorio de fusión, progreso persistente, logros automáticos y formulario de retroalimentación (crear y editar feedback propio).
+* **Docente / Maestro (`roleId: 2`):** mismos accesos que un usuario autenticado más edición directa de la ficha pedagógica en `RockDetailScreen`.
+* **Administrador (`roleId: 3`):** acceso al módulo `AdminScreen` con cuatro pestañas modularizadas: Supervisión, Usuarios, Catálogo (rocas, tipos y categorías) y Logros.
 
-### 2. Catálogo de rocas
-- Visualización de información relacionada con diferentes tipos de roca
-- Detalle de cada roca con atributos y contenido visual
+## Habilitación de roles y cuentas de prueba
 
-### 3. Colección
-- Gestión de elementos guardados por el usuario
-- Organización de material reconocido o consultado
+Por seguridad, no se incluyen contraseñas reales en este repositorio:
 
-### 4. Progreso
-- Seguimiento del avance o aprendizaje del usuario
+* **Administrador:** se inicializa automáticamente mediante el seeder del backend (`src/database/seedAdmin.js`) utilizando las variables definidas en el `.env` del servidor backend.
+* **Estudiante:** puede registrarse directamente desde la pantalla `Crear Cuenta` de la app.
+* **Docente:** un administrador puede promover cualquier cuenta registrada al rol Docente desde `Panel de Administración -> Usuarios`.
 
-### 5. Reconocimiento
-- Flujo orientado a reconocer o identificar elementos del dominio geológico
+## Funcionalidades implementadas
 
-### 6. Administración
-- Pantalla dedicada para gestión o control del contenido y operaciones internas
+* **Autenticación y sesión:** registro, inicio de sesión, restauración automática de sesión, cierre de sesión con confirmación y migración de progreso desde invitado.
+* **Catálogo de rocas:** listado en grilla, búsqueda por texto, filtros combinables por tipo, categoría y rango de dureza de Mohs, vista previa inferior y ficha geológica completa con galería acumulativa de capturas.
+* **Reconocimiento por imagen:** captura desde cámara o selección desde galería, previsualización, envío `multipart/form-data` al backend, manejo de límite de invitado y reintento ante errores de red.
+* **Colección y fusión:** visualización de rocas descubiertas con fecha de primer hallazgo y contador de reconocimientos, además de mesa de fusión geológica para usuarios autenticados.
+* **Progreso, logros y feedback:** indicadores de avance, barra de porcentaje del catálogo, listado diferenciado de logros desbloqueados/bloqueados e historial con creación y edición de retroalimentación.
+* **Administración:** supervisión de métricas, gestión de usuarios/roles/estados, CRUD de rocas, tipos, categorías y logros con confirmaciones en acciones destructivas.
 
-## Variables de entorno y configuración
+## Decisiones de UX/UI y accesibilidad
 
-Actualmente el proyecto no requiere variables de entorno para ejecutarse localmente. Si en el futuro agregas servicios remotos, puedes crear un archivo `.env` y documentar las claves necesarias.
+* **Objetivos táctiles accesibles:** botones, campos de texto, pestañas y selectores utilizan una altura mínima de `48 px` (`MIN_TOUCH_SIZE`) definida en `src/theme/theme.js`.
+* **Compatibilidad con lectores de pantalla:** uso de `accessibilityRole`, `accessibilityLabel`, `accessibilityState` y `accessibilityViewIsModal` en controles interactivos, alertas y modales.
+* **No dependencia exclusiva del color:** los estados de logros, validaciones y errores combinan color, texto explícito e íconos vectoriales (`Feather`).
+* **Adaptación móvil y teclado:** uso de `SafeAreaView`, `useSafeAreaInsets` para áreas seguras y `KeyboardAvoidingView` con `keyboardShouldPersistTaps="handled"` en todas las pantallas y modales con formularios.
+* **Prevención y recuperación de errores:** `LoadingState`, `EmptyState`, `ErrorState` con acción de reintento y `ConfirmModal` antes de acciones destructivas o cierre de sesión.
 
-## Desarrollo recomendado
+## Capturas de pantalla
 
-Para mantener el proyecto ordenado:
+### Pantalla de bienvenida y acceso
+![Pantalla de bienvenida](./docs/screenshots/01-welcome.png)
 
-- Mantén la lógica de negocio en `src/api` y `src/utils`
-- Usa `src/screens` para pantallas y `src/components` para UI reutilizable
-- Centraliza la configuración visual en `src/theme` y los estados de autenticación en `src/context`
+### Panel principal
+![Panel principal](./docs/screenshots/02-dashboard.png)
 
-## Scripts disponibles
+### Catálogo y filtros
+![Catálogo y filtros](./docs/screenshots/03-catalog.png)
 
-En `package.json` se incluyen los siguientes scripts:
+### Reconocimiento por imagen
+![Reconocimiento por imagen](./docs/screenshots/04-recognition.png)
 
-```bash
-npm start
-npm run android
-npm run ios
-npm run web
-```
+### Colección y progreso
+![Colección y progreso](./docs/screenshots/05-collection-progress.png)
 
-## Solución de problemas comunes
+### Panel de administración
+![Panel de administración](./docs/screenshots/06-admin.png)
 
-### Error de dependencias
+## Limitaciones conocidas de integración
 
-```bash
-rm -rf node_modules package-lock.json
-npm install
-```
-
-### Problemas con Metro o caché
-
-```bash
-npx expo start --clear
-```
-
-### Error de compilación nativa
-
-Asegúrate de tener instalados los SDK y herramientas necesarias para Android/iOS y que tu entorno esté configurado correctamente.
-
-## Licencia
-
-Este proyecto se distribuye bajo la licencia indicada en el archivo LICENSE.
+* El reconocimiento automático depende de la disponibilidad de la API externa de GeoDex configurada en el backend; si el servicio externo no responde, la app muestra un estado de error con opción de reintento.
+* El acceso a la cámara requiere ejecutar la aplicación en un dispositivo físico o en un emulador con cámara configurada; en entorno Web se utiliza la selección de archivos desde galería.
 
 ## Autor
+
 Adriano Soca

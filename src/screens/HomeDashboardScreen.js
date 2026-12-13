@@ -29,8 +29,8 @@ export default function HomeDashboardScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
-        <View>
-          <Text style={styles.greeting}>
+        <View style={styles.headerInfo}>
+          <Text style={styles.greeting} numberOfLines={1}>
             Hola, {isGuest ? 'Explorador' : user?.userName}
           </Text>
           <Text style={styles.subGreeting}>
@@ -43,7 +43,7 @@ export default function HomeDashboardScreen({ navigation }) {
           onPress={() => setShowLogoutModal(true)}
           style={styles.logoutBtn}
           accessibilityRole="button"
-          accessibilityLabel="Cerrar sesión"
+          accessibilityLabel={isGuest ? 'Salir del modo invitado' : 'Cerrar sesión'}
         >
           <Feather name="log-out" size={18} color={COLORS.danger} style={{ marginRight: 6 }} />
           <Text style={styles.logoutBtnText}>{isGuest ? 'Salir' : 'Cerrar sesión'}</Text>
@@ -64,6 +64,7 @@ export default function HomeDashboardScreen({ navigation }) {
               style={styles.menuCard}
               onPress={() => navigation.navigate(item.route)}
               accessibilityRole="button"
+              accessibilityLabel={`Abrir ${item.title}`}
             >
               <View style={styles.iconCircle}>
                 <Feather name={item.icon} size={32} color={COLORS.primary} />
@@ -77,6 +78,8 @@ export default function HomeDashboardScreen({ navigation }) {
           <TouchableOpacity
             style={styles.guestBanner}
             onPress={() => navigation.navigate('GuestUpgrade')}
+            accessibilityRole="button"
+            accessibilityLabel="Guardar progreso de invitado creando una cuenta"
           >
             <Feather name="save" size={20} color="#FFF" style={{ marginRight: 8 }} />
             <Text style={styles.guestText}>Guardar progreso de invitado</Text>
@@ -112,11 +115,17 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.md,
     paddingBottom: SPACING.sm,
   },
+  headerInfo: {
+    flex: 1,
+    paddingRight: SPACING.sm,
+  },
   greeting: { fontSize: 22, fontWeight: '900', color: COLORS.secondary },
   subGreeting: { fontSize: 14, fontWeight: '700', color: COLORS.textSecondary },
   logoutBtn: {
+    minHeight: MIN_TOUCH_SIZE,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 12,
     paddingVertical: 10,
     backgroundColor: COLORS.surface,
